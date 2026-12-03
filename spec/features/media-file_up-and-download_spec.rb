@@ -60,10 +60,16 @@ feature 'MediaEntry Up- and download.' do
     api_click_on_relation_method 'data-stream', 'GET'
     expect(page).to have_content "200 OK"
 
-    # Download via API
+    # Download via API; the API accepts API tokens, not user passwords
+    api_token = SecureRandom.hex(16)
+    database[:api_tokens].insert(
+      user_id: database[:users].where(login: 'adam').get(:id),
+      token_hash: [Digest::SHA256.digest(api_token)].pack('m0'),
+      token_part: api_token[0, 5])
+    auth = "-H 'Authorization: token #{api_token}'"
     data_stream_path = find('input#url').value
     url = Capybara.app_host + data_stream_path
-    buffer = `curl -u adam:password #{url}`
+    buffer = `curl #{auth} #{url}`
     digest_original= Digest::SHA1.file(GRUMPY_CAT_PATH).hexdigest
     digest_download= Digest::SHA1.hexdigest(buffer)
     expect(digest_download).to be== digest_original
@@ -71,8 +77,8 @@ feature 'MediaEntry Up- and download.' do
 
     # PARTIAL DL via API
     partial_digest= Digest::SHA1.new
-    partial_digest.update `curl -r 0-999 -u adam:password #{url}`
-    partial_digest.update `curl -r 1000- -u adam:password #{url}`
+    partial_digest.update `curl -r 0-999 #{auth} #{url}`
+    partial_digest.update `curl -r 1000- #{auth} #{url}`
     expect(partial_digest.hexdigest).to be== digest_original
   end
 end
