@@ -1,4 +1,5 @@
 require 'nrepl'
+require 'openssl'
 
 module Helpers
   module Misc
@@ -13,7 +14,47 @@ module Helpers
       click_on "Anmelden"
       fill_in 'password', with: password
       click_on "Anmelden"
+      complete_second_factor_if_required(login)
       expect(page).to have_content('Mein Archiv')
+    end
+
+    # With TOTP enforced, admins get the setup or the code step after the
+    # password. The database is restored for every example, so each example
+    # sets TOTP up again; the secret is read from the setup page.
+    def complete_second_factor_if_required(login)
+      wait_until(10) { page.has_field?('code', wait: 0) || !current_path.start_with?('/auth/') }
+      return unless page.has_field?('code', wait: 0)
+
+      @totp_secrets ||= {}
+      if page.has_css?('code.totp-secret', wait: 0)
+        @totp_secrets[login] = find('code.totp-secret').text
+        button = 'Einrichten und anmelden'
+      else
+        button = 'Bestätigen'
+      end
+      secret = @totp_secrets.fetch(login) { raise "No TOTP secret known for #{login}" }
+      fill_in 'code', with: totp_code(secret, next_totp_step(login))
+      click_on button
+      wait_until(10) { !current_path.start_with?('/auth/') }
+    end
+
+    # a used time step is rejected, so never reuse one within an example
+    def next_totp_step(login)
+      @totp_last_steps ||= {}
+      step = Time.now.to_i / 30
+      last = @totp_last_steps[login]
+      step = last + 1 if last && step <= last
+      sleep 1 until step <= Time.now.to_i / 30 + 1
+      @totp_last_steps[login] = step
+    end
+
+    def totp_code(secret_base32, step)
+      alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+      bits = secret_base32.delete(' ').chars.map { |c| alphabet.index(c).to_s(2).rjust(5, '0') }.join
+      key = [bits[0, bits.length / 8 * 8]].pack('B*')
+      hmac = OpenSSL::HMAC.digest('SHA1', key, [step].pack('Q>'))
+      offset = hmac[-1].ord & 0x0f
+      format('%06d', (hmac[offset, 4].unpack1('N') & 0x7fffffff) % 1_000_000)
     end
 
     def api_nrepl(code)

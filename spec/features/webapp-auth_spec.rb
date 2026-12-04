@@ -30,6 +30,7 @@ feature 'Auth delegation from webapp' do
       click_on 'Weiter'
       fill_in 'password', with: 'password'
       click_on "Anmelden"
+      complete_second_factor_if_required('adam')
 
       expect(page).to have_content('Volltext')
     end
