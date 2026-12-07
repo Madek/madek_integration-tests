@@ -18,7 +18,7 @@ module Helpers
       expect(page).to have_content('Mein Archiv')
     end
 
-    # With TOTP enforced, admins get the setup or the code step after the
+# With TOTP enforced, admins get the setup or the code step after the
     # password. The database is restored for every example, so each example
     # sets TOTP up again; the secret is read from the setup page.
     def complete_second_factor_if_required(login)
@@ -55,6 +55,20 @@ module Helpers
       hmac = OpenSSL::HMAC.digest('SHA1', key, [step].pack('Q>'))
       offset = hmac[-1].ord & 0x0f
       format('%06d', (hmac[offset, 4].unpack1('N') & 0x7fffffff) % 1_000_000)
+    end
+
+    def enable_uberadmin_mode
+      within '.ui-header-user' do
+        # A click before the page's JavaScript is ready doesn't open the dropdown.
+        5.times do
+          break if has_css?('form[action="/session/uberadmin"]', wait: 0)
+          find('.dropdown-toggle').click
+          break if has_css?('form[action="/session/uberadmin"]', wait: 3)
+        end
+        within 'form[action="/session/uberadmin"]' do
+          click_button 'In Admin-Modus wechseln'
+        end
+      end
     end
 
     def api_nrepl(code)

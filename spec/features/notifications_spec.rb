@@ -27,6 +27,8 @@ feature 'Notifications' do
     select('Englisch', from: 'emailsLocale')
     find('label', text: 'wöchentlich').click
     click_on 'Einstellungen speichern'
+    expect(page).to have_css('.notifications-save-confirmation',
+                             text: 'Einstellungen wurden gespeichert')
     logout(user2)
 
     login_as_database_user(login: user1.login)

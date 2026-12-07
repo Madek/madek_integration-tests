@@ -55,20 +55,6 @@ feature 'Changing language changes data' do
   end
 end
 
-def enable_uberadmin_mode
-  within '.ui-header-user' do
-    # A click before the page's JavaScript is ready doesn't open the dropdown.
-    5.times do
-      break if has_css?('form[action="/session/uberadmin"]', wait: 0)
-      find('.dropdown-toggle').click
-      break if has_css?('form[action="/session/uberadmin"]', wait: 3)
-    end
-    within 'form[action="/session/uberadmin"]' do
-      click_button 'In Admin-Modus wechseln'
-    end
-  end
-end
-
 def change_language(locale = 'de')
   select(locale, from: 'lang_switcher')
 end
