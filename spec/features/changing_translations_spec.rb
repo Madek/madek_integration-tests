@@ -98,15 +98,6 @@ feature 'Changing translations is reflected in apps' do
   end
 end
 
-def enable_uberadmin_mode
-  within '.ui-header-user' do
-    find('.dropdown-toggle').click
-    within 'form[action="/session/uberadmin"]' do
-      click_button 'In Admin-Modus wechseln'
-    end
-  end
-end
-
 def json_data
   wait_until { first('.source-code') }
   JSON.parse(find('.source-code').text)
