@@ -50,6 +50,7 @@ feature 'Password' do
     click_on('Weiter')
     fill_in("password", with: "Bholenath123")
     click_on('Anmelden')
+    complete_second_factor_if_required(user.email)
     click_on('Nutzungsbedingungen akzeptieren')
     expect(page).to have_content 'Mein Archiv'
     expect(page).to have_content "#{user.first_name} #{user.last_name}"
