@@ -44,7 +44,7 @@ def database_port
   Integer(
     ENV['DB_PORT'].presence || 
     ENV['PGPORT'].presence || 
-    5415
+    5418
   )
 end
 
